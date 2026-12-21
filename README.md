@@ -38,6 +38,7 @@ and the game regenerates and syncs into Studio within about a second.
 | `check <spec>` | Generate in memory, validate JSON/models, parse all Luau, run a real `rojo build` |
 | `serve <spec> [--port N] [--no-rojo]` | Build, run `rojo serve`, and rebuild whenever inputs change |
 | `new <slug> --genre G --theme T` | Write a starter spec with every parameter set to its default |
+| `content <topic> [--limit N] [--sources file]` | Scrape media for a topic and generate a content pack (below) |
 
 `<spec>` is a path or a slug in `./games`.
 
@@ -110,6 +111,41 @@ Copy a file in `themes/`. A theme needs the palette keys `ground primary seconda
 `materials` values are `Enum.Material` names. Any `#rrggbb` string under
 `lighting` or `atmosphere` is converted to a `Color3`. The `flavor` strings
 (`title`, `intro`, `hazardName`, `collectible`, `finishText`) appear in-game.
+
+## Content generation pipeline
+
+`content` turns a topic into in-game content. It scrapes pictures/media for
+the topic, extracts colour palettes, and generates purchasable skins,
+cosmetics and map elements plus a matching theme:
+
+```sh
+python -m pigtrough content "deep sea" --limit 12 --seed 42
+python -m pigtrough content "deep sea" --scrape-only          # just gather sources
+python -m pigtrough content "deep sea" --sources content/deep-sea/sources.json  # offline regen
+```
+
+```
+topic ──► scrape (Wikimedia Commons) ──► licence filter ──► palette extraction
+      ──► generate catalog (skins / cosmetics / map elements, rarity + Coin prices)
+      ──► content/<topic>/  theme.json + include/ layer + sources.json + README.md
+```
+
+Only freely licensed media is used (CC0 / public domain / CC BY / CC BY-SA —
+no NC/ND, nothing unknown), because the output ends up in a published game.
+Attribution for every source is recorded in `sources.json`, the catalog and
+the pack README; review names/prices/attribution before publishing. Prices
+are in in-game Coins; creating real Robux developer products stays manual.
+
+The pack's `include/` directory drops into a game spec's `include` list: it
+adds `ContentCatalog.json`, a shop UI + server purchase validation
+(`ContentShop`), and display models for the map elements. Copy `theme.json`
+into `themes/` to use the derived palette as a game theme. Generation is
+deterministic for a given topic, seed and source set.
+
+Palette extraction decodes PNG/PPM/BMP natively; install the optional extra
+(`pip install -e ".[content]"`, Pillow) to extract palettes from JPEG/WebP
+thumbnails too. Without it those sources get a deterministic metadata-derived
+palette, marked `palette_source: metadata-fallback` in `sources.json`.
 
 ## Trend data (YouTube + Twitch)
 
