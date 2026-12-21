@@ -1,4 +1,4 @@
-"""pigtrough command line: list | new | build | check | serve | trends."""
+"""pigtrough command line: list | new | build | check | serve | trends | content."""
 
 from __future__ import annotations
 
@@ -183,6 +183,29 @@ def cmd_trends(args) -> int:
     return 0 if found else 1
 
 
+def cmd_content(args) -> int:
+    from .content import load_sources, save_sources, scrape_topic, write_content_pack
+
+    if args.sources:
+        sources = load_sources(args.sources)
+        print(f"[content] loaded {len(sources)} sources from {args.sources}")
+    else:
+        print(f"[content] scraping freely licensed media for {args.topic!r} ...")
+        sources = scrape_topic(args.topic, limit=args.limit)
+        print(f"[content] found {len(sources)} usable sources")
+    if not sources:
+        print("error: no freely licensed media found for that topic; try a broader topic", file=sys.stderr)
+        return 1
+    if args.scrape_only:
+        path = save_sources(sources, args.out / f"{args.topic.replace(' ', '-')}-sources.json")
+        print(f"[content] sources -> {path}")
+        return 0
+    out = write_content_pack(args.topic, sources, args.out, seed=args.seed, force=args.force)
+    print(f"[content] pack -> {out} (skins/cosmetics/map elements in content.json, theme in theme.json)")
+    print("[content] review names, prices and attribution in README.md before publishing")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pigtrough", description="Generate Roblox games and sync them with Rojo.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -226,6 +249,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--twitch-pages", type=int, default=3, help="pages of 100 streams per category")
     p.add_argument("--top", type=int, default=15, help="entries per ranked list in the summary")
     p.set_defaults(func=cmd_trends)
+
+    p = sub.add_parser("content", help="scrape media for a topic and generate skins/cosmetics/map elements")
+    p.add_argument("topic", help="topic to generate content for, e.g. 'deep sea'")
+    p.add_argument("--limit", type=int, default=12, help="max media sources to scrape (default: 12)")
+    p.add_argument("--out", type=Path, default=Path("content"), help="output root (default: content)")
+    p.add_argument("--seed", type=int, default=0, help="generation seed (default: 0)")
+    p.add_argument("--sources", type=Path, help="use a saved sources.json instead of scraping (offline)")
+    p.add_argument("--scrape-only", action="store_true", help="only scrape and save sources, don't generate")
+    p.add_argument("--force", action="store_true", help="allow writing into a non-pigtrough directory")
+    p.set_defaults(func=cmd_content)
 
     args = parser.parse_args(argv)
     try:

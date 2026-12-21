@@ -1,5 +1,6 @@
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -123,7 +124,7 @@ class CliSmoke(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(__file__).resolve().parent.parent
             proc = subprocess.run(
-                ["python", "-m", "pigtrough", "build", str(repo / "games" / "lava-obby.json"), "--out", tmp],
+                [sys.executable, "-m", "pigtrough", "build", str(repo / "games" / "lava-obby.json"), "--out", tmp],
                 capture_output=True, text=True, cwd=repo,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)

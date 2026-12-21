@@ -9,6 +9,11 @@ description = "Generate Roblox games as Rojo projects and live-sync them into Ro
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+# JPEG/WebP palette extraction for the content pipeline; without it,
+# PNG/PPM/BMP decode natively and other formats use a metadata palette.
+content = ["Pillow>=10"]
+
 [project.scripts]
 pigtrough = "pigtrough.cli:main"
 
